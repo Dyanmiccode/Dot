@@ -1,3 +1,5 @@
+import Foundation
+
 var checks = 0
 func check(_ condition: Bool, _ message: String) {
     checks += 1
@@ -7,13 +9,61 @@ func check(_ condition: Bool, _ message: String) {
 func verifySlots(_ state: DotState) {
     let layout = state.layout
     let slots = [layout.leading, layout.spacer, layout.trailing]
-    check(slots.filter { $0.mark == .dot }.count == 1, "Exactly one dot")
-    check((layout.trailing == .dot) == (state.mode == .collapsed), "Reveal control location")
+    check(slots.filter { $0.mark == .dot || $0.mark == .ring }.count == 1, "Exactly one dot")
+    check((layout.trailing == .ring) == (state.mode == .collapsed), "Reveal control location")
     check((layout.leading == .dot) == (state.mode != .collapsed), "Leading control location")
-    check((layout.spacer.width == 10_000) == (state.mode == .collapsed), "Spacer width")
+    check((layout.spacer.width == state.collapseWidth) == (state.mode == .collapsed), "Spacer width")
     check((layout.spacer.mark == .guide) == (state.mode == .arranging), "Temporary guide only")
     check((layout.spacer == .spare) == (state.mode == .expanded), "No divider when expanded")
 }
+
+for os in [13, 14, 15, 26] {
+    check(DotState.width(osMajor: os, screens: [1512, 3440]) == 10_000, "Legacy width")
+}
+for width: Double in [1024, 1280, 1440, 1470, 1512, 1728, 1920, 2560, 3440] {
+    let request = DotState.width(osMajor: 27, screens: [3840, width])
+    check(request < width / 2, "macOS 27 drops over-wide status items")
+    check(request > width * 0.45, "Should fill the available area on a notched Mac")
+    check(request == DotState.width(osMajor: 27, screens: [width, 3840]), "Screen order")
+}
+check(DotState.width(osMajor: 27, screens: []) < 720, "Fallback during display change")
+check(DotState.width(osMajor: 27, screens: [0, .nan, .infinity, 1512]) == 725, "Invalid displays")
+check(DotState.extraCount(osMajor: 26, width: 10_000, largestArea: 12_000) == 0, "No legacy extras")
+check(DotState.extraCount(osMajor: 27, width: 705, largestArea: 650) == 0, "Built-in notch")
+check(DotState.extraCount(osMajor: 27, width: 705, largestArea: 1470) == 1, "No notch")
+check(DotState.extraCount(osMajor: 27, width: 705, largestArea: 2560) == 3, "Wide monitor")
+check(DotState.extraCount(osMajor: 27, width: 705, largestArea: 0) == 0, "Screen change")
+check(DotState.extraCount(osMajor: 27, width: 705, largestArea: 10_000) == 6, "Bounded extras")
+var modern = DotState()
+modern.collapseWidth = DotState.width(osMajor: 27, screens: [1470])
+modern.click(placement: .populated)
+check(modern.layout.spacer.width == 705 && modern.layout.trailing == .ring, "13-inch Mac")
+modern.collapseWidth = DotState.width(osMajor: 27, screens: [1470, 1280])
+check(modern.layout.spacer.width == 614, "Recalculate while collapsed")
+modern.click()
+check(modern.layout.leading == .dot && modern.layout.spacer == .spare, "Restore on second click")
+
+func frame(_ x: CGFloat, width: CGFloat = 20) -> CGRect {
+    CGRect(x: x, y: 800, width: width, height: 24)
+}
+let gap = DotState.placement(leading: frame(20), spacer: frame(45), trailing: frame(75))
+check(gap == .empty, "Adjacent controls contain no item")
+check(DotState.placement(leading: frame(20), spacer: frame(70), trailing: frame(95)) == .populated, "Normal icon")
+check(DotState.placement(leading: frame(95), spacer: frame(55), trailing: frame(20), rightToLeft: true) == .populated, "RTL")
+check(DotState.placement(leading: frame(95), spacer: frame(55), trailing: frame(20)) == .reversed, "Unreachable reveal")
+check(DotState.placement(leading: frame(20), spacer: frame(50), trailing: frame(50)) == .unknown, "Placeholder frames")
+check(DotState.placement(leading: nil, spacer: frame(50), trailing: frame(70)) == .unknown, "No window yet")
+check(DotState.placement(leading: frame(0), spacer: .zero, trailing: .zero) == .unknown, "Unplaced")
+modern.click(placement: gap)
+check(modern.mode == .arranging, "An empty group shows the setup guide")
+modern.click()
+modern.autoHide = true
+modern.timeOut(dragInProgress: false, placement: .reversed)
+check(modern.mode == .expanded, "Do not auto-hide an unreachable reveal button")
+modern.timeOut(dragInProgress: false, placement: gap)
+check(modern.mode == .expanded, "Skip empty timer collapse")
+modern.timeOut(dragInProgress: false, placement: .unknown)
+check(modern.mode == .collapsed, "Unavailable frames on macOS 27 must not block collapse")
 
 var state = DotState()
 check(state.mode == .expanded, "Launch expanded")

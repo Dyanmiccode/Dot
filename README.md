@@ -25,18 +25,22 @@ Dot is a small, native menu bar manager for **macOS 13 Ventura and later**. It p
 
 The release build targets Apple silicon and Intel. It uses an ad hoc signature and is not notarised by Apple. If Gatekeeper stops the download from opening, you can [build it locally with Xcode](#build-from-source).
 
-To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For the first release, run this from that folder in Terminal.
+To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For v0.1.1, run this from that folder in Terminal.
 
 ```sh
-shasum -a 256 -c Dot-0.1.0-macOS.zip.sha256
+shasum -a 256 -c Dot-0.1.1-macOS.zip.sha256
 ```
+
+### Updating from v0.1.0
+
+Right-click the old dot and choose **Quit**, then replace Dot in Applications and open the new copy. If the old positions leave the group empty, select **Reset Dot Positions**. This resets only Dot’s own controls. It also shows the placement guide.
 
 ## Arrange your icons
 
-1. **Right-click the dot** and choose **Arrange Icons**. A temporary left-pointing arrow appears. Auto-hide pauses.
+1. **Right-click the dot** and choose **Arrange Icons**. A temporary arrow labelled **⌘-drag icons here** appears. Auto-hide pauses.
 2. **Hold ⌘ and drag** each icon you want to hide into the space between the dot and the arrow. Keep the dot at the far left of the group. Move anything you always want visible to the right of the arrow.
 3. **Click the arrow or the dot** to finish arranging. The arrow disappears.
-4. **Click the dot** to hide the group. Click it again to reveal the icons in place.
+4. **Click the filled dot** to hide the group. Click the hollow ring to bring the icons back.
 
 The temporary arrow marks the right edge of the hidden area. **Everything to its left can be pushed off screen**, including any icons further left than the dot. Some system items have fixed positions.
 
@@ -44,9 +48,11 @@ The temporary arrow marks the right edge of the hidden area. **Everything to its
 
 | Gesture or menu item | What happens |
 | --- | --- |
-| Click the dot | Hide or reveal your icons. The dot moves with the group. |
+| Click the dot | **●** means expanded. **○** means collapsed. |
 | Right-click or Control-click | Open the menu. |
 | Arrange Icons | Show the temporary placement guide. Click it when finished. |
+| Reset Dot Positions | Restore the starting positions of Dot’s controls and open the placement guide. |
+| Hide Icons / Show Icons | Toggle the group from the menu, even when the space between the controls appears empty. |
 | Auto-hide after 5 seconds | Start a five-second timer when you reveal the icons. The timer pauses while Dot’s menu is open or you’re arranging icons. |
 | Launch at Login | Ask macOS to open Dot when you sign in. A dash means macOS is waiting for your approval. Select it again to open Login Items in System Settings. |
 | Quit | Remove Dot and its spacer so macOS can show the icons again. |
@@ -55,13 +61,16 @@ The temporary arrow marks the right edge of the hidden area. **Everything to its
 
 Open Dot again from **Spotlight** or **Applications**. Its menu will appear at the pointer. From there you can hide or show the group, enter arrangement mode or quit. Switching to Finder can also free space when an app has long menus.
 
-A display notch limits how many icons macOS can fit. If a group is too wide, some icons may remain out of sight even when expanded. Try a smaller group or a display with more room. If a click hides nothing, use **Arrange Icons** to check where the icons sit.
+A display notch limits how many icons macOS can fit. If a group is too wide, some icons may remain out of sight even when expanded. Try a smaller group or a display with more room. If a click shows the arrangement guide, the space between the controls looks empty. Move at least one app into that space. On macOS 27 the system can report placeholder positions, so use **Arrange Icons** to check your group if the circle changes but no apps move.
 
 ## How it works
 
-Dot uses Swift, AppKit and Service Management. It has three native status items and draws only one dot at a time. In the expanded state the leading item displays the dot. On collapse a blank spacer expands to 10,000 points, pushing items on its left out of view. The control to its right then displays the dot so you can reopen the group.
+Dot uses Swift, AppKit and Service Management. The filled dot sits in front of the group. A blank status item marks the far end. When that item grows, a separate control on its right displays a hollow ring, keeping the reveal button reachable.
 
-Dot changes the widths in one pass to avoid repeatedly shifting the menu bar. It leaves spacing and placement to macOS, which can change between system versions. The spacer technique relies on menu bar layout behaviour. Apps continue running while their icons are hidden.
+- **macOS 13 through 26** uses the traditional 10,000-point spacer.
+- **macOS 27** can discard oversized status items. Dot limits each spacer to 48% of the narrowest display’s width and uses additional blank items for wider menu bars. The system can move icons into its own overflow menu. Dot recalculates the widths when displays change.
+
+The spacer technique depends on system layout behaviour. Some icons cannot move, and unusual display arrangements can limit how many icons macOS hides. Apps keep running while their icons are out of view.
 
 ## Privacy
 
@@ -94,3 +103,7 @@ The script runs the Swift state tests, builds with Xcode, verifies the two proce
 ## Remove Dot
 
 Turn off **Launch at Login**, choose **Quit** and move Dot from Applications to the Bin. No background helper needs to be removed.
+
+## Design references
+
+The click and layout behaviour was compared with [Ice](https://github.com/jordanbaird/Ice/blob/11edd39115f3f43a83ae114b5348df6a0e1741cf/Ice/MenuBar/ControlItem/ControlItem.swift), [Hidden Bar](https://github.com/consolelabs/hidden/issues/360), [CleanMenuBar](https://github.com/atilac/CleanMenuBar) and [Blinds](https://github.com/massimodascola/blinds). Dot uses its own AppKit implementation.

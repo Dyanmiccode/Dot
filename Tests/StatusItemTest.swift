@@ -1,0 +1,70 @@
+#if DOT_MENU_TEST
+import AppKit
+
+// This file is compiled into a separate test bundle, never into the released
+// application. A fixture between the dot and spacer stands in for a menu extra.
+extension AppDelegate {
+    func makeProbeImage() -> NSImage {
+        NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+            NSColor.magenta.setFill()
+            NSBezierPath(rect: rect).fill()
+            return true
+        }
+    }
+
+    func exerciseDot() async {
+        func settle() async {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        func require(_ success: Bool, _ detail: String) {
+            if !success {
+                print("FAIL: " + detail)
+                exit(1)
+            }
+            print("PASS: " + detail)
+        }
+
+        await settle()
+        await settle()
+        let items = testItems
+        guard let front = items.front.button, let back = items.back.button,
+              let sample = items.sample.button else {
+            print("FAIL: could not create status bar buttons")
+            exit(1)
+        }
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        let expected = DotState.width(osMajor: major, screens: NSScreen.screens.map { Double($0.frame.width) })
+        print("AppKit click test on macOS \(major), expected spacer width \(expected)")
+        require(front.image != nil && front.isEnabled, "Leading dot accepts input")
+        require(items.boundary.length < 12, "Spacer starts narrow")
+        let original = sample.window?.frame
+        let wasVisible = sample.window?.occlusionState.contains(.visible) == true
+        print("Initial fixture frame: \(String(describing: original)), visible: \(wasVisible)")
+        front.performClick(nil)
+        await settle()
+        require(abs(Double(items.boundary.length) - expected) < 1, "First AppKit click expands the spacer")
+        require(items.boundary.isVisible && back.isEnabled && back.image != nil && front.image == nil,
+                "One enabled reveal button remains")
+        if major >= 27 {
+            let minWidth = NSScreen.screens.map { $0.frame.width }.min() ?? 1440
+            require(items.boundary.length < minWidth / 2, "macOS 27 item size cap respected")
+            require(testExtraWidths.allSatisfy { $0 == expected }, "Supplemental spacers sized correctly")
+        }
+        let during = sample.window?.frame
+        let stillVisible = sample.window?.occlusionState.contains(.visible) == true
+        print("Collapsed fixture frame: \(String(describing: during)), visible: \(stillVisible)")
+        back.performClick(nil)
+        await settle()
+        require(items.boundary.length < 12 && front.isEnabled && front.image != nil && back.image == nil,
+                "Second AppKit click restores the original controls")
+        require(testExtraWidths.allSatisfy { $0 < 12 }, "Supplemental spacers restored")
+        let restored = sample.window?.frame
+        print("Restored fixture frame: \(String(describing: restored))")
+        if major < 27, wasVisible, let initial = original, initial.origin != .zero {
+            require(!stillVisible || during?.intersects(initial) == false, "Test icon displaced or hidden")
+            require(restored?.intersects(initial) == true, "Test icon returns")
+        }
+        exit(0)
+    }
+}
+#endif
