@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="212" viewBox="0 0 900 212" role="img" aria-labelledby="title desc">
+  <title id="title">The dot moves with the group</title>
+  <desc id="desc">When expanded, a dot comes before cloud, timer and headphones icons. When collapsed, the dot is next to Wi-Fi, battery and the time.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#12151b"/><stop offset="1" stop-color="#20242f"/>
+    </linearGradient>
+    <linearGradient id="strip">
+      <stop stop-color="#414750"/><stop offset=".52" stop-color="#343844"/><stop offset="1" stop-color="#292d36"/>
+    </linearGradient>
+    <g id="menu">
+      <rect width="695" height="56" rx="16" fill="url(#strip)" stroke="#ffffff" stroke-opacity=".16"/>
+      <text x="24" y="35" fill="#fff" font-size="19" font-weight="600">Finder</text>
+      <text x="112" y="35" font-size="19" fill="#f1f3f7">File&#160;&#160;&#160; Edit</text>
+      <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M508 24q12-11 24 0m-20 5q8-8 16 0m-12 4.7q4-4.4 8 0"/>
+        <circle cx="520" cy="37" r=".9" fill="#fff"/>
+        <rect x="551" y="21" width="30" height="15" rx="4" stroke-opacity=".68" stroke-width="1.7"/>
+        <rect x="554" y="24" width="20" height="9" rx="1.5" fill="#fff" stroke="none"/>
+        <path d="M584.5 27v3"/>
+      </g>
+      <text x="670" y="35" text-anchor="end" font-size="19" fill="#fff">9:41</text>
+    </g>
+  </defs>
+  <rect width="900" height="212" rx="24" fill="url(#bg)"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-size="20" fill="#fff">
+    <text x="36" y="72" font-weight="500" fill="#e4e7ee">Expanded</text>
+    <text x="36" y="154" font-weight="500" fill="#e4e7ee">Collapsed</text>
+    <use href="#menu" x="171" y="37"/>
+    <use href="#menu" x="171" y="119"/>
+    <circle cx="504" cy="65" r="6.5"/>
+    <circle cx="644" cy="147" r="6.5"/>
+    <g transform="translate(644 65)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M-100 9a6.5 6.5 0 0 1-1-13 9 9 0 0 1 17-1 7 7 0 0 1 1 14z"/>
+      <circle cx="-46" cy="1.5" r="10.5"/><path d="M-49-13h6m-3 0v3m9 2 2-2m-11 5v7l4 3"/>
+      <path d="M-11 5v-5a11 11 0 0 1 22 0v5"/>
+      <rect x="-11" y="1" width="5.5" height="10" rx="2.7"/><rect x="5.5" y="1" width="5.5" height="10" rx="2.7"/>
+    </g>
+  </g>
+</svg>
