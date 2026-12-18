@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: dot-${{ github.ref }}
+  group: dot-macos26-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
       - name: Test, build and verify universal app
         run: bash scripts/build.sh
+      - name: Launch Dot and check for startup crashes
+        run: bash scripts/smoke-test.sh
       - uses: actions/upload-artifact@v7
         with:
           name: Dot-macOS
