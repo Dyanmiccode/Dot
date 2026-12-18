@@ -2,9 +2,12 @@
 
 ### Install
 
-Download **Dot-0.1.0-macOS.zip** below, unzip it and move Dot to Applications. The universal app targets macOS 13 Ventura and later on both Apple silicon and Intel.
+The universal build targets **macOS 13 Ventura and later** on Apple silicon and Intel.
 
-This build is ad hoc signed and has no Apple notarisation. If macOS blocks it, you can build from source with Xcode. The matching SHA-256 file lets you check the download.
+- **Prebuilt app** — Download **Dot-0.1.0-macOS.zip** under Assets, unzip it and move Dot to Applications. The ZIP and its SHA-256 file are attached automatically once the Mac build and launch check pass.
+- **Build locally** — Download **Source code (zip)**, unzip it and open **Dot.xcodeproj** in Xcode. Select My Mac and press ⌘R. If you have only Apple’s Command Line Tools, run `bash "Build Dot.command"` from the unzipped project folder and Finder will reveal the app.
+
+The prebuilt app is ad hoc signed and has no Apple notarisation. If macOS blocks it, you can build from source with Xcode. The matching SHA-256 file lets you check the download.
 
 ### First use
 

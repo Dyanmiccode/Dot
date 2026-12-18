@@ -69,7 +69,15 @@ The app runs in the App Sandbox with no network entitlement, analytics, screen c
 
 ## Build from source
 
-Use a Mac with Xcode 15 or newer installed. There are no external packages to fetch.
+**With Apple’s Command Line Tools** you can build a native copy for your Mac without installing the full Xcode app. In Terminal, go to the downloaded project folder and run the following command. If you need the tools, install them with `xcode-select --install` first.
+
+```sh
+bash "Build Dot.command"
+```
+
+Finder will reveal the resulting **Dot.app**. Drag it to Applications.
+
+**With Xcode 15 or newer**, follow these steps. There are no external packages to fetch.
 
 1. Clone or download this repository and open **Dot.xcodeproj**.
 2. Select the **Dot** scheme and **My Mac**.

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths:
+      - 'Dot/**'
+      - 'Dot.xcodeproj/**'
+      - 'Tests/**'
+      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
@@ -62,7 +67,18 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$GITHUB_REF_NAME" == "$tag" ]]
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag exists. Keeping its original files."
+            # A source release can be available before the Mac runner starts.
+            # Add missing assets once. Never replace a published binary.
+            existing=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            missing=()
+            for file in "$archive" "$archive.sha256"; do
+              if ! grep -Fxq "$file" <<< "$existing"; then
+                missing+=("$file")
+              fi
+            done
+            if (( ${#missing[@]} )); then
+              gh release upload "$tag" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+            fi
             exit 0
           fi
           gh release create "$tag" "$archive" "$archive.sha256" \
