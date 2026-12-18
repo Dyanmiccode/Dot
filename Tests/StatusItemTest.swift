@@ -16,6 +16,13 @@ extension AppDelegate {
         func settle() async {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
+        func observe(_ phase: String) async {
+            let width = Int(NSScreen.screens.first?.frame.width ?? 1280)
+            print("DOT_PROBE " + phase + " " + String(width))
+            fflush(stdout)
+            await settle()
+            await settle()
+        }
         func require(_ success: Bool, _ detail: String) {
             if !success {
                 print("FAIL: " + detail)
@@ -40,6 +47,7 @@ extension AppDelegate {
         let original = sample.window?.frame
         let wasVisible = sample.window?.occlusionState.contains(.visible) == true
         print("Initial fixture frame: \(String(describing: original)), visible: \(wasVisible)")
+        await observe("before")
         front.performClick(nil)
         await settle()
         require(abs(Double(items.boundary.length) - expected) < 1, "First AppKit click expands the spacer")
@@ -53,6 +61,7 @@ extension AppDelegate {
         let during = sample.window?.frame
         let stillVisible = sample.window?.occlusionState.contains(.visible) == true
         print("Collapsed fixture frame: \(String(describing: during)), visible: \(stillVisible)")
+        await observe("hidden")
         back.performClick(nil)
         await settle()
         require(items.boundary.length < 12 && front.isEnabled && front.image != nil && back.image == nil,
@@ -60,6 +69,7 @@ extension AppDelegate {
         require(testExtraWidths.allSatisfy { $0 < 12 }, "Supplemental spacers restored")
         let restored = sample.window?.frame
         print("Restored fixture frame: \(String(describing: restored))")
+        await observe("restored")
         if major < 27, wasVisible, let initial = original, initial.origin != .zero {
             require(!stillVisible || during?.intersects(initial) == false, "Test icon displaced or hidden")
             require(restored?.intersects(initial) == true, "Test icon returns")
