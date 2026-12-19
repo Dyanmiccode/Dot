@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Only the spacer changes how much room is available for other apps.
 /// The button on its right must remain reachable while the left side is hidden.
