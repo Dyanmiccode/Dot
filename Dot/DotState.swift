@@ -8,7 +8,6 @@ import CoreGraphics
 struct DotState {
     enum Mode { case expanded, collapsed, arranging }
     enum Mark { case dot, ring, guide, empty }
-    enum Placement { case populated, empty, reversed, unknown }
 
     struct Slot: Equatable {
         let mark: Mark
@@ -47,22 +46,19 @@ struct DotState {
         return Int(min(6, max(0, additional)))
     }
 
-    // Read only Dot's own windows. At launch and on newer system menu bars,
-    // AppKit can temporarily return duplicate, missing or unplaced frames.
-    static func placement(leading: CGRect?, spacer: CGRect?, trailing: CGRect?,
-                          rightToLeft: Bool = false) -> Placement {
-        guard let leading, let spacer, let trailing else { return .unknown }
-        let frames = [leading, spacer, trailing]
-        guard frames.allSatisfy({ !$0.isEmpty && $0.origin != .zero }),
-              abs(leading.midY - spacer.midY) < 8,
-              abs(spacer.midY - trailing.midY) < 8,
-              !spacer.intersects(trailing), !leading.intersects(spacer),
-              !leading.intersects(trailing) else { return .unknown }
-        let direction: CGFloat = rightToLeft ? -1 : 1
-        guard (trailing.midX - spacer.midX) * direction > 0,
-              (spacer.midX - leading.midX) * direction > 0 else { return .reversed }
-        let gap = rightToLeft ? leading.minX - spacer.maxX : spacer.minX - leading.maxX
-        return gap < 12 ? .empty : .populated
+    /// Return indices from the expandable side to the clock side. The host
+    /// may restore unrelated positions for items created in a known order.
+    /// Overlapping, off-screen or missing frames cannot establish an order.
+    static func controlOrder(_ frames: [CGRect?], rightToLeft: Bool = false) -> [Int]? {
+        let rects = frames.compactMap { $0 }
+        guard rects.count == frames.count, rects.count >= 3,
+              rects.allSatisfy({ !$0.isEmpty && $0.origin != .zero &&
+                  abs($0.midY - rects[0].midY) < 8 }) else { return nil }
+        let order = rects.indices.sorted { rects[$0].minX < rects[$1].minX }
+        for (left, right) in zip(order, order.dropFirst()) {
+            guard rects[left].maxX <= rects[right].minX else { return nil }
+        }
+        return rightToLeft ? Array(order.reversed()) : order
     }
 
     var layout: Layout {
@@ -81,23 +77,18 @@ struct DotState {
         autoHide && !menuOpen && mode == .expanded
     }
 
-    mutating func click(placement: Placement = .unknown) {
-        if mode != .expanded {
-            mode = .expanded
-        } else if placement == .empty || placement == .reversed {
-            mode = .arranging
-        } else {
-            mode = .collapsed
-        }
+    // A click on the dot always toggles. An adjacent spacer says nothing
+    // about icons further left. Only an explicit menu choice opens setup.
+    mutating func click() {
+        mode = mode == .collapsed ? .expanded : .collapsed
     }
 
     mutating func toggleArrangement() {
         mode = mode == .arranging ? .expanded : .arranging
     }
 
-    mutating func timeOut(dragInProgress: Bool, placement: Placement = .unknown) {
-        guard shouldTimeOut, !dragInProgress,
-              placement != .empty, placement != .reversed else { return }
+    mutating func timeOut(dragInProgress: Bool) {
+        guard shouldTimeOut, !dragInProgress else { return }
         mode = .collapsed
     }
 }

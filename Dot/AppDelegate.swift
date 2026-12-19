@@ -20,10 +20,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
 
     // Create right to left, then let macOS remember Command-drag positions.
-    private var trailing: NSStatusItem!
-    private var spacer: NSStatusItem!
-    private var leading: NSStatusItem!
-    private var extensionsForWideScreens: [NSStatusItem] = []
+    // Keep the objects in creation order separately from their display roles.
+    // Assigning roles never removes a status item or moves another app.
+    private var controls: [NSStatusItem] = []
+    private var ordered: [NSStatusItem] = []
+    private var leading: NSStatusItem { ordered[0] }
+    private var trailing: NSStatusItem { ordered[ordered.count - 1] }
+    private var spacer: NSStatusItem { ordered[ordered.count - 2] }
+    private var extensionsForWideScreens: ArraySlice<NSStatusItem> {
+        ordered.dropFirst().dropLast(2)
+    }
 
     private lazy var dot = symbol("circle.fill", size: 11)
     private lazy var ring = symbol("circle", size: 11)
@@ -46,39 +52,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // and reveal control a right-edge starting position on a fresh install.
         // Only touch our own keys. Existing Command-drag positions take priority.
         let defaults = UserDefaults.standard
-        for (name, position) in [("Dot.Reveal", 0), ("Dot.Spacer", 1)] {
+        for (name, position) in [("Dot.Reveal", 1), ("Dot.Spacer", 2)] {
             let key = "NSStatusItem Preferred Position " + name
             if defaults.object(forKey: key) == nil { defaults.set(position, forKey: key) }
         }
-        trailing = makeItem("Dot.Reveal", width: state.layout.trailing.width)
-        spacer = makeItem("Dot.Spacer", width: state.layout.spacer.width)
+        controls = [makeItem("Dot.Reveal", width: 1), makeItem("Dot.Spacer", width: 1)]
         updateDisplaySizes()
         #if DOT_MENU_TEST
         probe = NSStatusBar.system.statusItem(withLength: 32)
         probe.button?.image = makeProbeImage()
         #endif
-        leading = makeItem("Dot.Leading", width: state.layout.leading.width)
+        controls.append(makeItem("Dot.Leading", width: state.layout.leading.width))
+        ordered = Array(controls.reversed())
         render()
     }
 
     @objc private func resetPositions() {
         timer?.invalidate()
-        if state.mode != .expanded { state.click() }
+        if state.mode == .collapsed { state.click() }
         spacer.length = DotState.Slot.spare.width
-        for item in [leading!, spacer!, trailing!] + extensionsForWideScreens {
+        for item in controls {
             let name = item.autosaveName ?? ""
             NSStatusBar.system.removeStatusItem(item)
             UserDefaults.standard.removeObject(forKey: "NSStatusItem Preferred Position " + name)
         }
-        extensionsForWideScreens.removeAll()
-        state.toggleArrangement()
+        controls.removeAll()
+        ordered.removeAll()
+        if state.mode != .arranging { state.toggleArrangement() }
         installControls()
     }
 
     @objc private func screensChanged() {
         // In particular, a newly connected, smaller display reduces the
         // maximum accepted status-item width on macOS 27.
-        guard leading != nil else { return }
+        guard !ordered.isEmpty else { return }
         updateDisplaySizes()
         render()
     }
@@ -94,11 +101,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return Double(screen.frame.width)
         }.max() ?? 0
         let count = DotState.extraCount(osMajor: os, width: state.collapseWidth, largestArea: largest)
-        while extensionsForWideScreens.count > count {
-            NSStatusBar.system.removeStatusItem(extensionsForWideScreens.removeLast())
+        let installing = ordered.isEmpty
+        let oldCount = controls.count - (installing ? 2 : 3)
+        guard count != oldCount else { return }
+        // Extra controls live between the two fixed controls and Dot.Leading.
+        // Remove by identity, even if one was serving as the reveal button.
+        while controls.count > count + (installing ? 2 : 3) {
+            let item = controls.remove(at: controls.count - (installing ? 1 : 2))
+            ordered.removeAll { $0 === item }
+            NSStatusBar.system.removeStatusItem(item)
         }
-        while extensionsForWideScreens.count < count {
-            let index = extensionsForWideScreens.count
+        while controls.count < count + (installing ? 2 : 3) {
+            let index = controls.count - (installing ? 2 : 3)
             let name = "Dot.Extra." + String(index)
             let defaults = UserDefaults.standard
             let key = "NSStatusItem Preferred Position " + name
@@ -106,14 +120,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let edge = defaults.double(forKey: "NSStatusItem Preferred Position Dot.Spacer")
                 defaults.set(edge + Double(index + 1), forKey: key)
             }
-            let extra = makeItem(name, width: 0)
+            let extra = makeItem(name, width: 1)
             extra.button?.isEnabled = false
             extra.button?.setAccessibilityElement(false)
-            extensionsForWideScreens.append(extra)
+            if installing {
+                controls.append(extra)
+            } else {
+                controls.insert(extra, at: controls.count - 1)
+                ordered.insert(extra, at: ordered.count - 2)
+            }
         }
     }
 
-    private var placement: DotState.Placement {
+    private func resolveRoles() {
+        guard state.mode != .collapsed, !ordered.isEmpty else { return }
         // A hosted menu bar can report placeholder windows that happen to be
         // in the wrong order. Only trust frames inside an actual menu bar.
         func menuFrame(_ item: NSStatusItem) -> CGRect? {
@@ -125,25 +145,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return inMenuBar ? frame : nil
         }
-        return DotState.placement(
-            leading: menuFrame(leading),
-            spacer: menuFrame(spacer),
-            trailing: menuFrame(trailing),
-            rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft
-        )
+        if let indices = DotState.controlOrder(controls.map(menuFrame),
+                    rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft) {
+            ordered = indices.map { controls[$0] }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
-        spacer?.length = DotState.Slot.spare.width
-        for extra in extensionsForWideScreens { extra.length = 0 }
+        for item in controls { item.length = DotState.Slot.spare.width }
     }
 
     // Spotlight or Finder can always bring up the controls, even if an app
     // with a long menu has crowded the dot off a notched display.
     func applicationShouldHandleReopen(_ sender: NSApplication,
                                        hasVisibleWindows flag: Bool) -> Bool {
-        guard leading != nil, !state.menuOpen else { return false }
+        guard !ordered.isEmpty, !state.menuOpen else { return false }
         showMenu(from: nil)
         return false
     }
@@ -175,9 +192,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0
             context.allowsImplicitAnimation = false
-            for extra in extensionsForWideScreens {
-                extra.length = state.mode == .collapsed ? state.collapseWidth : 0
-            }
+            // Always clear stale images, actions and titles when a previous
+            // dot or arrow is repurposed as a supplemental spacer.
+            let filler = state.mode == .collapsed ? layout.spacer : DotState.Slot.spare
+            for extra in extensionsForWideScreens { apply(filler, to: extra) }
             if state.mode == .collapsed {
                 apply(layout.leading, to: leading)
                 apply(layout.trailing, to: trailing)
@@ -206,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch state.mode {
             case .collapsed: label = "Show menu bar icons"
             case .expanded: label = "Hide menu bar icons. Right-click to arrange."
-            case .arranging: label = "Finish arranging icons"
+            case .arranging: label = "Hide arranged icons"
             }
         case .guide:
             button.image = guide
@@ -226,31 +244,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func pressed(_ sender: NSStatusBarButton) {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+        let flags = NSEvent.modifierFlags
+        let rightButton = NSEvent.pressedMouseButtons & 2 != 0
+        if NSApp.currentEvent?.type == .rightMouseUp || rightButton || flags.contains(.control) {
             showMenu(from: sender)
-        } else if event?.modifierFlags.contains(.command) != true {
-            toggle(checkForEmptyGroup: true)
+        } else if !flags.contains(.command) {
+            if state.mode == .arranging && sender === spacer.button {
+                arrange()
+            } else if sender === leading.button || sender === trailing.button {
+                toggleFromMenu()
+            }
         }
     }
 
     @objc private func toggleFromMenu() {
-        // Also allow hiding items further left than the leading dot.
-        toggle(checkForEmptyGroup: false)
-    }
-
-    private func toggle(checkForEmptyGroup: Bool) {
-        let order = state.mode == .expanded ? placement : .unknown
-        if order == .reversed {
-            // Recreate only our controls after the original click completes.
-            DispatchQueue.main.async { [weak self] in self?.resetPositions() }
-            return
-        }
-        state.click(placement: checkForEmptyGroup ? order : .unknown)
+        resolveRoles()
+        state.click()
         render()
     }
 
     @objc private func arrange() {
+        resolveRoles()
         state.toggleArrangement()
         render()
     }
@@ -313,7 +327,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func timerFired(_ sender: Timer) {
         guard sender === timer else { return }
         let dragging = NSEvent.pressedMouseButtons != 0 || NSEvent.modifierFlags.contains(.command)
-        state.timeOut(dragInProgress: dragging, placement: placement)
+        if !dragging { resolveRoles() }
+        state.timeOut(dragInProgress: dragging)
         if state.mode == .collapsed {
             render()
         } else if dragging {

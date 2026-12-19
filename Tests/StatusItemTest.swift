@@ -33,8 +33,8 @@ extension AppDelegate {
 
         await settle()
         await settle()
-        let items = testItems
-        guard let front = items.front.button, let back = items.back.button,
+        var items = testItems
+        guard let front = items.front.button,
               let sample = items.sample.button else {
             print("FAIL: could not create status bar buttons")
             exit(1)
@@ -54,6 +54,9 @@ extension AppDelegate {
         await observe("before")
         front.performClick(nil)
         await settle()
+        items = testItems
+        guard let back = items.back.button else { exit(1) }
+        print("Resolved reveal:", String(describing: back.window?.frame))
         require(abs(Double(items.boundary.length) - expected) < 1, "First AppKit click expands the spacer")
         require(items.boundary.isVisible && back.isEnabled && back.image != nil && front.image == nil,
                 "One enabled reveal button remains")
