@@ -107,3 +107,5 @@ Turn off **Launch at Login**, choose **Quit** and move Dot from Applications to 
 ## Design references
 
 The click and layout behaviour was compared with [Ice](https://github.com/jordanbaird/Ice/blob/11edd39115f3f43a83ae114b5348df6a0e1741cf/Ice/MenuBar/ControlItem/ControlItem.swift), [Hidden Bar](https://github.com/consolelabs/hidden/issues/360), [CleanMenuBar](https://github.com/atilac/CleanMenuBar) and [Blinds](https://github.com/massimodascola/blinds). Dot uses its own AppKit implementation.
+
+Codex was partially used in the process of making this app - mainly for bug checks and testing.
