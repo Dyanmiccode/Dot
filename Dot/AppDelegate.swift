@@ -41,6 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
         )
+        #if DOT_MENU_TEST
+        if ProcessInfo.processInfo.arguments.contains("--legacy-layout") {
+            seedLegacyLayout()
+        }
+        #endif
         installControls()
         #if DOT_MENU_TEST
         Task { @MainActor in await exerciseDot() }
@@ -60,7 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateDisplaySizes()
         #if DOT_MENU_TEST
         probe = NSStatusBar.system.statusItem(withLength: 32)
-        probe.button?.image = makeProbeImage()
+        if !ProcessInfo.processInfo.arguments.contains("--legacy-layout") {
+            probe.button?.image = makeProbeImage()
+        }
         #endif
         controls.append(makeItem("Dot.Leading", width: state.layout.leading.width))
         ordered = Array(controls.reversed())

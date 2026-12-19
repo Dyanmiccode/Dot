@@ -1,12 +1,11 @@
-**Fix for clicks that appeared to do nothing on macOS 27.** Dot now uses smaller spacers that fit within the system’s menu bar limits. It recalculates their widths when a screen is added or removed. Earlier macOS versions retain the original behaviour.
+**Fixes a macOS 27 bug where clicking the filled dot left the icons visible.** When macOS restored the controls in a different order, Dot could reset them on every click. Dot now uses their positions to keep the reveal button on the clock side. A normal click never opens setup.
 
-### Update
+### Install
 
-1. Quit the old copy of Dot from its right-click menu.
-2. Download **Dot-0.1.1-macOS.zip** below, unzip it and replace Dot in Applications.
-3. Open Dot. Right-click the dot and choose **Arrange Icons**. Hold **⌘** and drag an app icon between the dot and the temporary arrow. Click the arrow to finish.
-4. Click **●** to collapse the group and **○** to reveal it. On macOS 27 some icons may appear in the system overflow menu.
+1. Right-click the old dot and choose **Quit**.
+2. Download **Dot-0.1.2-macOS.zip**, unzip it and replace **Dot.app** in Applications.
+3. Open Dot. Click **●** to hide the icons and **○** to show them again.
 
-If the old arrangement has left the controls together, choose **Reset Dot Positions**. This resets only Dot’s items. Open Dot again from Spotlight if you need the menu and the dot is out of sight.
+You can keep your existing arrangement. If the circle changes and no icons move, right-click **Arrange Icons**. Hold **⌘** and drag a movable app icon between the dot and the temporary arrow. Click the dot to hide it straight away. Some system icons have fixed positions.
 
-The universal app targets macOS 13+ on Apple silicon and Intel. It is ad hoc signed and has no Apple notarisation. If macOS blocks it, you can build it from source. Dot requires no Accessibility or Screen Recording permission.
+The universal app supports Apple silicon and Intel, macOS 13 and later. It runs in the App Sandbox without Accessibility or Screen Recording permission. It is ad hoc signed and has no Apple notarisation. If macOS blocks it, you can build from source using the instructions in the README.

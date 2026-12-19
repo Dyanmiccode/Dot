@@ -25,21 +25,21 @@ Dot is a small, native menu bar manager for **macOS 13 Ventura and later**. It p
 
 The release build targets Apple silicon and Intel. It uses an ad hoc signature and is not notarised by Apple. If Gatekeeper stops the download from opening, you can [build it locally with Xcode](#build-from-source).
 
-To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For v0.1.1, run this from that folder in Terminal.
+To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For v0.1.2, run this from that folder in Terminal.
 
 ```sh
-shasum -a 256 -c Dot-0.1.1-macOS.zip.sha256
+shasum -a 256 -c Dot-0.1.2-macOS.zip.sha256
 ```
 
-### Updating from v0.1.0
+### Updating from v0.1.0 or v0.1.1
 
-Right-click the old dot and choose **Quit**, then replace Dot in Applications and open the new copy. If the old positions leave the group empty, select **Reset Dot Positions**. This resets only Dot’s own controls. It also shows the placement guide.
+Right-click the old dot and choose **Quit**, then replace Dot in Applications and open the new copy. Try clicking **●** immediately. You can keep your existing layout. If all your apps are to the right of the hidden section, use **Arrange Icons** once to place them.
 
 ## Arrange your icons
 
 1. **Right-click the dot** and choose **Arrange Icons**. A temporary arrow labelled **⌘-drag icons here** appears. Auto-hide pauses.
 2. **Hold ⌘ and drag** each icon you want to hide into the space between the dot and the arrow. Keep the dot at the far left of the group. Move anything you always want visible to the right of the arrow.
-3. **Click the arrow or the dot** to finish arranging. The arrow disappears.
+3. **Click the arrow** to finish with your icons visible. Clicking the dot instead hides the group immediately.
 4. **Click the filled dot** to hide the group. Click the hollow ring to bring the icons back.
 
 The temporary arrow marks the right edge of the hidden area. **Everything to its left can be pushed off screen**, including any icons further left than the dot. Some system items have fixed positions.
@@ -61,7 +61,7 @@ The temporary arrow marks the right edge of the hidden area. **Everything to its
 
 Open Dot again from **Spotlight** or **Applications**. Its menu will appear at the pointer. From there you can hide or show the group, enter arrangement mode or quit. Switching to Finder can also free space when an app has long menus.
 
-A display notch limits how many icons macOS can fit. If a group is too wide, some icons may remain out of sight even when expanded. Try a smaller group or a display with more room. If a click shows the arrangement guide, the space between the controls looks empty. Move at least one app into that space. On macOS 27 the system can report placeholder positions, so use **Arrange Icons** to check your group if the circle changes but no apps move.
+A display notch limits how many icons macOS can fit. If a group is too wide, some icons may remain out of sight even when expanded. Try a smaller group or a display with more room. If the circle changes but no apps move, select **Arrange Icons** and check that a movable app icon is between **●** and the arrow. **Reset Dot Positions** is available if the controls are hard to find.
 
 ## How it works
 
@@ -69,6 +69,8 @@ Dot uses Swift, AppKit and Service Management. The filled dot sits in front of t
 
 - **macOS 13 through 26** uses the traditional 10,000-point spacer.
 - **macOS 27** can discard oversized status items. Dot limits each spacer to 48% of the narrowest display’s width and uses additional blank items for wider menu bars. The system can move icons into its own overflow menu. Dot recalculates the widths when displays change.
+
+In v0.1.1, macOS 27 could place the reveal button on the wrong side of the spacer. A click would then reset the controls and leave the filled dot visible. From v0.1.2, Dot checks the positions of its own controls before hiding, assigns the reveal button to the clock side and expands the spacers in place. Missing or overlapping frames no longer block the click.
 
 The spacer technique depends on system layout behaviour. Some icons cannot move, and unusual display arrangements can limit how many icons macOS hides. Apps keep running while their icons are out of view.
 

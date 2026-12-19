@@ -4,6 +4,15 @@ import AppKit
 // This file is compiled into a separate test bundle, never into the released
 // application. A fixture between the dot and spacer stands in for a menu extra.
 extension AppDelegate {
+    func seedLegacyLayout() {
+        // Only for the isolated test bundle. Reproduce 0.1.1's starting
+        // positions, where a zero value can land the reveal on the wrong side.
+        for (name, value) in [("Dot.Reveal", 0), ("Dot.Spacer", 1), ("Dot.Extra.0", 2)] {
+            UserDefaults.standard.set(value, forKey: "NSStatusItem Preferred Position " + name)
+        }
+        print("TEST: upgrade from 0.1.1")
+    }
+
     func makeProbeImage() -> NSImage {
         NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
             NSColor.magenta.setFill()
@@ -31,8 +40,13 @@ extension AppDelegate {
             print("PASS: " + detail)
         }
 
+        print("DOT_READY")
+        fflush(stdout)
         await settle()
         await settle()
+        if ProcessInfo.processInfo.arguments.contains("--legacy-layout") {
+            await settle()
+        }
         var items = testItems
         guard let front = items.front.button,
               let sample = items.sample.button else {
