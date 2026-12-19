@@ -44,6 +44,10 @@ extension AppDelegate {
         print("AppKit click test on macOS \(major), expected spacer width \(expected)")
         require(front.image != nil && front.isEnabled, "Leading dot accepts input")
         require(items.boundary.length < 12, "Spacer starts narrow")
+        print("Display sizes:", NSScreen.screens.map { $0.frame.size })
+        for item in [items.front, items.sample, items.boundary, items.back] {
+            print("Initial status item:", item.length, String(describing: item.button?.window?.frame))
+        }
         let original = sample.window?.frame
         let wasVisible = sample.window?.occlusionState.contains(.visible) == true
         print("Initial fixture frame: \(String(describing: original)), visible: \(wasVisible)")

@@ -9,13 +9,14 @@ on:
       - 'Dot.xcodeproj/**'
       - 'Tests/**'
       - 'scripts/**'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dot-macos26-${{ github.ref }}
+  group: dot-macos-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -40,8 +41,26 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macos27:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build on macOS 27
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 27
+          bash scripts/test.sh
+          xcodebuild -quiet -project Dot.xcodeproj -scheme Dot -configuration Release \
+            -destination "generic/platform=macOS" -derivedDataPath "$PWD/.build" \
+            ARCHS=arm64 CODE_SIGN_IDENTITY="-" build
+      - name: Verify the menu bar icon disappears and returns
+        run: bash scripts/smoke-test.sh
+
   release:
-    needs: build
+    needs: [build, macos27]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5

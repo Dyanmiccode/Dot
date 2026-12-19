@@ -75,6 +75,7 @@ if [[ "$check_pixels" == true ]]; then
         }
         echo 'PASS: test menu bar icon visible, hidden, visible on the desktop.'
     else
-        echo '::warning::Desktop marker unavailable. Visual result unverified.'
+        echo '::error::Desktop marker unavailable. Visual result unverified.'
+        exit 1
     fi
 fi
