@@ -19,6 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var state = DotState()
     private var timer: Timer?
 
+    private let pairedKey = "pairedBoundary"
+    private var boundaryPrefix: String {
+        UserDefaults.standard.bool(forKey: pairedKey) ? "Dot.Paired." : "Dot."
+    }
+
     // Create right to left, then let macOS remember Command-drag positions.
     // Keep the objects in creation order separately from their display roles.
     // Assigning roles never removes a status item or moves another app.
@@ -52,17 +57,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
-    private func installControls() {
+    private func installBoundary() {
         // AppKit normally adds *all* new items on the left. Give the boundary
         // and reveal control a right-edge starting position on a fresh install.
         // Only touch our own keys. Existing Command-drag positions take priority.
         let defaults = UserDefaults.standard
-        for (name, position) in [("Dot.Reveal", 1), ("Dot.Spacer", 2)] {
+        for (name, position) in [(boundaryPrefix + "Reveal", 1), (boundaryPrefix + "Spacer", 2)] {
             let key = "NSStatusItem Preferred Position " + name
             if defaults.object(forKey: key) == nil { defaults.set(position, forKey: key) }
         }
-        controls = [makeItem("Dot.Reveal", width: 1), makeItem("Dot.Spacer", width: 1)]
+        controls = [makeItem(boundaryPrefix + "Reveal", width: 1),
+                    makeItem(boundaryPrefix + "Spacer", width: 1)]
         updateDisplaySizes()
+    }
+
+    private func installControls() {
+        installBoundary()
         #if DOT_MENU_TEST
         probe = NSStatusBar.system.statusItem(withLength: 32)
         if !ProcessInfo.processInfo.arguments.contains("--legacy-layout") {
@@ -120,11 +130,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         while controls.count < count + (installing ? 2 : 3) {
             let index = controls.count - (installing ? 2 : 3)
-            let name = "Dot.Extra." + String(index)
+            let name = boundaryPrefix + "Extra." + String(index)
             let defaults = UserDefaults.standard
             let key = "NSStatusItem Preferred Position " + name
             if defaults.object(forKey: key) == nil {
-                let edge = defaults.double(forKey: "NSStatusItem Preferred Position Dot.Spacer")
+                let edge = defaults.double(forKey: "NSStatusItem Preferred Position " + boundaryPrefix + "Spacer")
                 defaults.set(edge + Double(index + 1), forKey: key)
             }
             let extra = makeItem(name, width: 1)
@@ -152,10 +162,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return inMenuBar ? frame : nil
         }
-        if let indices = DotState.controlOrder(controls.map(menuFrame),
-                    rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft) {
+        let frames = controls.map(menuFrame)
+        let rtl = NSApp.userInterfaceLayoutDirection == .rightToLeft
+        if let indices = DotState.controlOrder(frames, rightToLeft: rtl) {
             ordered = indices.map { controls[$0] }
         }
+        // The old zero-position reveal could land hundreds of points away
+        // from its spacer. Sorting them alone left those intervening apps out.
+        // Repair once, then respect subsequent intentional Command-drags.
+        if !UserDefaults.standard.bool(forKey: pairedKey),
+           DotState.splitBoundary(frames, rightToLeft: rtl) {
+            pairBoundary()
+        }
+    }
+
+    /// Keep the original leading dot. Only re-register Dot's own blank items,
+    /// with consecutive nonzero positions next to the system controls.
+    private func pairBoundary() {
+        guard let front = controls.last else { return }
+        let defaults = UserDefaults.standard
+        ordered.removeAll()
+        for item in controls.dropLast() {
+            NSStatusBar.system.removeStatusItem(item)
+        }
+        defaults.set(true, forKey: pairedKey)
+        let names = ["Reveal", "Spacer"] + (0..<6).map { "Extra." + String($0) }
+        for name in names {
+            defaults.removeObject(forKey: "NSStatusItem Preferred Position " + boundaryPrefix + name)
+        }
+        installBoundary()
+        controls.append(front)
+        ordered = Array(controls.reversed())
+    }
+
+    @objc private func hideAllAppIcons() {
+        pairBoundary()
+        state.hideAll()
+        render()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -297,6 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if state.mode != .arranging {
             add(state.mode == .expanded ? "Hide Icons" : "Show Icons", #selector(toggleFromMenu))
         }
+        add("Hide All App Icons", #selector(hideAllAppIcons))
         add(state.mode == .arranging ? "Finish Arranging" : "Arrange Icons", #selector(arrange))
         add("Reset Dot Positions", #selector(resetPositions))
         menu.addItem(.separator())
@@ -370,6 +414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     #if DOT_MENU_TEST
     private var probe: NSStatusItem!
+    func testHideAll() { hideAllAppIcons() }
     var testExtraWidths: [Double] { extensionsForWideScreens.map { Double($0.length) } }
     var testItems: (front: NSStatusItem, boundary: NSStatusItem, back: NSStatusItem, sample: NSStatusItem) {
         (leading, spacer, trailing, probe)

@@ -95,6 +95,20 @@ extension AppDelegate {
             require(!stillVisible || during?.intersects(initial) == false, "Test icon displaced or hidden")
             require(restored?.intersects(initial) == true, "Test icon returns")
         }
+        if ProcessInfo.processInfo.arguments.contains("--legacy-layout") {
+            testHideAll()
+            await settle()
+            let allItems = testItems
+            require(allItems.back.button?.isEnabled == true &&
+                    abs(Double(allItems.boundary.length) - expected) < 1,
+                    "Hide All App Icons installs a reachable reveal control")
+            await observe("all")
+            allItems.back.button?.performClick(nil)
+            await settle()
+            require(allItems.front.button?.isEnabled == true && allItems.boundary.length < 12,
+                    "Reveal works after Hide All App Icons")
+            await observe("again")
+        }
         exit(0)
     }
 }

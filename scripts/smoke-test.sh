@@ -57,7 +57,7 @@ check_menu_cycle() {
                 "$scratch/read-probe" --fixture &
                 fixture=$!
             fi
-            for phase in before hidden restored; do
+            for phase in before hidden restored all again; do
                 if [[ -e "$cycle/$phase.seen" ]]; then continue; fi
                 width=$(awk -v phase="$phase" '$1 == "DOT_PROBE" && $2 == phase {print $3; exit}' "$cycle/events")
                 if [[ "$width" =~ ^[0-9]+$ ]]; then
@@ -89,6 +89,13 @@ check_menu_cycle() {
             exit 1
         fi
         echo 'PASS: all test icons disappeared and returned.'
+        if [[ "${1:-}" == --legacy-layout ]]; then
+            local all again
+            all=$("$scratch/read-probe" "$cycle/all.png")
+            again=$("$scratch/read-probe" "$cycle/again.png")
+            echo "Visible icons with Hide All App Icons: $all -> $again"
+            [[ "$all" == 0 && "$again" == "$expected" ]]
+        fi
 
     fi
 }

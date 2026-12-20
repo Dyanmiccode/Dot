@@ -61,6 +61,21 @@ struct DotState {
         return rightToLeft ? Array(order.reversed()) : order
     }
 
+    /// Only the space between the leading dot and the block of blank controls
+    /// belongs to the user. Icons inside the block can survive a collapse.
+    static func splitBoundary(_ frames: [CGRect?], rightToLeft: Bool = false) -> Bool {
+        guard let order = controlOrder(frames, rightToLeft: rightToLeft) else { return false }
+        let block = order.dropFirst().compactMap { frames[$0] }
+        return zip(block, block.dropFirst()).contains { a, b in
+            let gap = rightToLeft ? a.minX - b.maxX : b.minX - a.maxX
+            return gap >= 12
+        }
+    }
+
+    mutating func hideAll() {
+        mode = .collapsed
+    }
+
     var layout: Layout {
         switch mode {
         case .expanded:

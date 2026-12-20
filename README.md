@@ -25,15 +25,17 @@ Dot is a small, native menu bar manager for **macOS 13 Ventura and later**. It p
 
 The release build targets Apple silicon and Intel. It uses an ad hoc signature and is not notarised by Apple. If Gatekeeper stops the download from opening, you can [build it locally with Xcode](#build-from-source).
 
-To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For v0.1.2, run this from that folder in Terminal.
+To verify the downloaded ZIP, save its matching SHA-256 file to the same folder. For v0.1.3, run this from that folder in Terminal.
 
 ```sh
-shasum -a 256 -c Dot-0.1.2-macOS.zip.sha256
+shasum -a 256 -c Dot-0.1.3-macOS.zip.sha256
 ```
 
-### Updating from v0.1.0 or v0.1.1
+### Updating to v0.1.3
 
-Right-click the old dot and choose **Quit**, then replace Dot in Applications and open the new copy. Try clicking **●** immediately. You can keep your existing layout. If all your apps are to the right of the hidden section, use **Arrange Icons** once to place them.
+Right-click the old dot and choose **Quit**, then replace Dot in Applications and open the new copy. Click **●** to hide the group. Dot checks for a gap in its hidden controls and brings them together near the clock if necessary. This can put previously visible app icons in the hidden group.
+
+If only some apps disappear, right-click the dot or ring and choose **Hide All App Icons**. Dot moves its hidden controls to the clock end and collapses the group. Click **○** to reveal it again. You can still keep selected icons visible using **Arrange Icons**. macOS can keep some system controls and indicators on screen.
 
 ## Arrange your icons
 
@@ -50,6 +52,7 @@ The temporary arrow marks the right edge of the hidden area. **Everything to its
 | --- | --- |
 | Click the dot | **●** means expanded. **○** means collapsed. |
 | Right-click or Control-click | Open the menu. |
+| Hide All App Icons | Move the hidden controls to the clock end, then hide all movable app icons to their left. |
 | Arrange Icons | Show the temporary placement guide. Click it when finished. |
 | Reset Dot Positions | Restore the starting positions of Dot’s controls and open the placement guide. |
 | Hide Icons / Show Icons | Toggle the group from the menu, even when the space between the controls appears empty. |
@@ -70,7 +73,7 @@ Dot uses Swift, AppKit and Service Management. The filled dot sits in front of t
 - **macOS 13 through 26** uses the traditional 10,000-point spacer.
 - **macOS 27** can discard oversized status items. Dot limits each spacer to 48% of the narrowest display’s width and uses additional blank items for wider menu bars. The system can move icons into its own overflow menu. Dot recalculates the widths when displays change.
 
-In v0.1.1, macOS 27 could place the reveal button on the wrong side of the spacer. A click would then reset the controls and leave the filled dot visible. From v0.1.2, Dot checks the positions of its own controls before hiding, assigns the reveal button to the clock side and expands the spacers in place. Missing or overlapping frames no longer block the click.
+If macOS restores a spacer and the reveal button far apart, icons between those controls can stay visible. Dot checks the positions of its own controls before hiding. It repairs a split layout once by recreating the hidden controls with consecutive positions. It keeps the leading dot and leaves other apps’ settings alone.
 
 The spacer technique depends on system layout behaviour. Some icons cannot move, and unusual display arrangements can limit how many icons macOS hides. Apps keep running while their icons are out of view.
 
