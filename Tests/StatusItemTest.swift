@@ -7,10 +7,10 @@ extension AppDelegate {
     func seedLegacyLayout() {
         // Only for the isolated test bundle. Reproduce 0.1.1's starting
         // positions, where a zero value can land the reveal on the wrong side.
-        for (name, value) in [("Dot.Reveal", 0), ("Dot.Spacer", 1), ("Dot.Extra.0", 2)] {
+        for (name, value) in [("Dot.Reveal", 0), ("Dot.Spacer", 1), ("Dot.Extra.0", 0)] {
             UserDefaults.standard.set(value, forKey: "NSStatusItem Preferred Position " + name)
         }
-        print("TEST: upgrade from 0.1.1")
+        print("TEST: split controls with icons running before and after Dot")
     }
 
     func makeProbeImage() -> NSImage {

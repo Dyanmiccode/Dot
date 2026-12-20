@@ -6,9 +6,11 @@ app=.build/Build/Products/Release/Dot.app
 scratch=$(mktemp -d)
 pid=""
 fixture=""
+early=""
 cleanup() {
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
     if [[ -n "$fixture" ]]; then kill "$fixture" 2>/dev/null || true; fi
+    if [[ -n "$early" ]]; then kill "$early" 2>/dev/null || true; fi
     rm -rf "$scratch"
 }
 trap cleanup EXIT
@@ -72,26 +74,22 @@ check_menu_cycle() {
         exit 1
     fi
     if [[ "$check_pixels" == true ]]; then
-        if [[ -s "$cycle/before.png" && -s "$cycle/hidden.png" && -s "$cycle/restored.png" ]] &&
-           [[ $("$scratch/read-probe" "$cycle/before.png") == present ]]; then
-            [[ $("$scratch/read-probe" "$cycle/hidden.png") == absent ]] || {
-                echo 'FAIL: test menu bar icon remained visible after the first click.' >&2
-                exit 1
-            }
-            [[ $("$scratch/read-probe" "$cycle/restored.png") == present ]] || {
-                echo 'FAIL: test menu bar icon did not return on the second click.' >&2
-                exit 1
-            }
-            if [[ "${1:-}" == --legacy-layout ]]; then
-                kill -0 "$fixture"
-                echo 'PASS: separate app remained running while its icon disappeared and returned.'
-            else
-                echo 'PASS: test menu bar icon visible, hidden, visible on the desktop.'
-            fi
-        else
-            echo '::error::Desktop marker unavailable. Visual result unverified.'
+        local expected=1 before hidden restored
+        if [[ "${1:-}" == --legacy-layout ]]; then
+            expected=4
+            kill -0 "$early"
+            kill -0 "$fixture"
+        fi
+        before=$("$scratch/read-probe" "$cycle/before.png")
+        hidden=$("$scratch/read-probe" "$cycle/hidden.png")
+        restored=$("$scratch/read-probe" "$cycle/restored.png")
+        echo "Visible icons: $before -> $hidden -> $restored (expected $expected -> 0 -> $expected)"
+        if [[ "$before" != "$expected" || "$hidden" != 0 || "$restored" != "$expected" ]]; then
+            echo '::error::Every fixture icon must be visible, hidden and restored.' >&2
             exit 1
         fi
+        echo 'PASS: all test icons disappeared and returned.'
+
     fi
 }
 
@@ -100,5 +98,17 @@ if [[ $(sw_vers -productVersion | cut -d. -f1) -ge 27 ]]; then
     # Use a fresh identity so the normal run cannot affect the upgrade case.
     plutil -replace CFBundleIdentifier -string "com.github.dyanmiccode.Dot.UpgradeTest" "$testapp/Contents/Info.plist"
     codesign -f -s - --options runtime --entitlements Dot/Dot.entitlements "$testapp"
+    if [[ "$check_pixels" == true ]]; then
+        # Simulate apps already in the bar when Dot launches. The second
+        # process starts after the dot appears, on the other side of the gap.
+        "$scratch/read-probe" --fixture --early > "$scratch/early" &
+        early=$!
+        for ((j = 0; j < 60; j++)); do
+            if grep -q FIXTURE_READY "$scratch/early"; then break; fi
+            sleep 0.1
+        done
+        grep -q FIXTURE_READY "$scratch/early"
+        sleep 1
+    fi
     check_menu_cycle --legacy-layout
 fi
